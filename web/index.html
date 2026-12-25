@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <title>DekN — รวมต้นแบบแอปทั้งหมด (UI/UX Prototype)</title>
+</head>
+<body class="launcher-page">
+  <div class="launcher-inner">
+    <div class="flex items-center gap-12">
+      <div class="brand-mark" style="width:46px;height:46px;font-size:18px;border-radius:14px;">DN</div>
+      <div>
+        <h1 style="margin:0;font-size:24px;">DekN — ชุดต้นแบบ UI/UX ทั้งหมด</h1>
+        <p class="card-sub">งานนั่งดื่ม/เอนเตอร์เทนเท่านั้น ไม่มีบริการทางเพศ · ผู้ใช้ทุกคนอายุ 20 ปีขึ้นไป · ใช้คำกลาง "พาร์ทเนอร์" ทั้งระบบ</p>
+      </div>
+    </div>
+
+    <div class="launcher-grid">
+      <div class="launcher-card">
+        <div>
+          <span class="badge badge-primary">ส่วนที่ 1 · Mobile-first</span>
+          <h2 style="margin:10px 0 6px;font-size:18px;">ฝั่งลูกค้า (เว็บแอป + แอป)</h2>
+          <p class="card-sub">ครบ 12 หน้าจอ (C-01 ถึง C-12) สมัคร OTP/Google, PDPA, เปิดงาน, รับคู่เท่านั้น, แชตซ่อนเบอร์/LINE, พักเหรียญ, แผนที่, รหัสเริ่มงาน, นับเวลา/SOS, เติม PromptPay, ประวัติ</p>
+        </div>
+        <a href="dekn-customer-prototype.html" class="btn btn-primary w-full mt-16" style="text-decoration:none;">เปิดต้นแบบฝั่งลูกค้า</a>
+      </div>
+
+      <div class="launcher-card">
+        <div>
+          <span class="badge badge-coin">ส่วนที่ 2 · Mobile-first</span>
+          <h2 style="margin:10px 0 6px;font-size:18px;">ฝั่งพาร์ทเนอร์ (แอป)</h2>
+          <p class="card-sub">ครบ 10 หน้าจอ (E-01 ถึง E-10) สมัคร KYC บัตร+ใบหน้าขยับ, สวิตช์เปิดรับงาน, งานเด้ง/ชวนเพื่อน, แชต, เดินทาง, กรอกรหัส, นับเวลา/SOS, รายได้รอ 24 ชม., ถอนเงิน, ส่วนแบ่ง 80/20→82/18</p>
+        </div>
+        <a href="dekn-partner-prototype.html" class="btn btn-primary w-full mt-16" style="text-decoration:none;">เปิดต้นแบบฝั่งพาร์ทเนอร์</a>
+      </div>
+
+      <div class="launcher-card">
+        <div>
+          <span class="badge badge-info">ส่วนที่ 3 · Desktop Wide</span>
+          <h2 style="margin:10px 0 6px;font-size:18px;">ฝั่งแอดมิน (เว็บ จอใหญ่)</h2>
+          <p class="card-sub">ครบ 7 เมนู (A-01 ถึง A-07) อนุมัติพาร์ทเนอร์, รายการถอน+แนบสลิป, ข้อร้องเรียน, รีวิวแจ้งเตือน 1–2 ดาว+ซ่อนได้, รายงานผู้ใช้, เหรียญค้างทั้งระบบ, ตั้งค่าโปรโมชั่น</p>
+        </div>
+        <a href="dekn-admin-prototype.html" class="btn btn-primary w-full mt-16" style="text-decoration:none;">เปิดต้นแบบฝั่งแอดมิน</a>
+      </div>
+    </div>
+
+    <div class="card mt-16">
+      <div class="fw-700 mb-6">สรุปกติกาหลักที่ฝังในต้นแบบ</div>
+      <div class="grid-2 text-xs text-muted" style="line-height:1.7;">
+        <div>
+          • อัตราค่าจ้าง: <strong>375 เหรียญ / ชั่วโมง / คน</strong><br/>
+          • ส่วนแบ่ง: พาร์ทเนอร์ <strong>80%</strong> / แพลตฟอร์ม <strong>20%</strong> (ครบ 40 ชม./เดือน → หัก <strong>18%</strong>)<br/>
+          • ยกเลิกหลังยืนยันยังไม่เดินทาง: แสดงเฉพาะ <strong>หักค่าปรับ 50 เหรียญ</strong><br/>
+          • ยกเลิกระหว่างเดินทาง: หัก 50 + ค่าเดินทาง (พาร์ทเนอร์ 80% แพลตฟอร์ม 20%)
+        </div>
+        <div>
+          • ถึงจุดนัดพบแล้ว: หัก 50 + ค่าเดินทาง (พาร์ทเนอร์ได้ 100%)<br/>
+          • ไม่ขยับใน 10 นาที หรือคนไม่ตรงโปรไฟล์ (ก่อนให้รหัส): ยกเลิกฟรี<br/>
+          • ลูกค้าหายเกิน 15 นาที: พาร์ทเนอร์ได้ค่าเดินทางเต็ม<br/>
+          • เริ่มนับเวลาแล้ว: ยกเลิกไม่ได้ มีปุ่ม SOS/หยุดงานคิดตามเวลาจริง
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
