@@ -4,6 +4,7 @@ use crate::rules::{self, Cancel, Payout, Stage};
 use rusqlite::{params, Connection, Transaction, TransactionBehavior};
 
 const SCHEMA: &str = "
+CREATE TABLE IF NOT EXISTS account(uid TEXT PRIMARY KEY, phone TEXT UNIQUE);
 CREATE TABLE IF NOT EXISTS wallet(user TEXT PRIMARY KEY, balance INTEGER NOT NULL CHECK(balance >= 0));
 CREATE TABLE IF NOT EXISTS job(
   id INTEGER PRIMARY KEY, customer TEXT NOT NULL, companion TEXT NOT NULL,
@@ -19,9 +20,9 @@ const STAGES: [Stage; 7] = [Stage::Negotiating, Stage::Confirmed, Stage::Travell
     Stage::Arrived, Stage::Running, Stage::Done, Stage::Cancelled];
 
 #[derive(Debug)]
-pub enum Error { NotAllowed, NotEnoughCoins, Db(rusqlite::Error) }
+pub enum Error { NotAllowed, NotEnoughCoins, PhoneRequired, PhoneTaken, Db(rusqlite::Error) }
 impl From<rusqlite::Error> for Error { fn from(e: rusqlite::Error) -> Self { Error::Db(e) } }
-type Result<T> = std::result::Result<T, Error>;
+pub type Result<T> = std::result::Result<T, Error>;
 
 pub struct Store(Connection);
 
@@ -35,6 +36,11 @@ fn job(tx: &Transaction, id: i64) -> Result<Job> {
         |r| Ok(Job { customer: r.get(0)?, companion: r.get(1)?, hours: r.get(2)?, travel: r.get(3)?,
             code: r.get(4)?, stage: STAGES[r.get::<_, usize>(5)?], held: r.get(6)?, started_at: r.get(7)? }),
     )?)
+}
+
+fn has_phone(tx: &Transaction, uid: &str) -> rusqlite::Result<bool> {
+    tx.query_row("SELECT EXISTS(SELECT 1 FROM account WHERE uid=? AND phone IS NOT NULL)",
+        [uid], |r| r.get(0))
 }
 
 fn add(tx: &Transaction, job: Option<i64>, user: &str, amount: i64) -> Result<()> {
@@ -74,6 +80,21 @@ impl Store {
             [user], |r| r.get(0))?))
     }
 
+    /// บันทึกผู้ใช้จาก token ที่ตรวจแล้ว คืนค่าว่าเคยยืนยันเบอร์หรือยัง
+    pub fn sign_in(&mut self, uid: &str, phone: Option<&str>) -> Result<bool> {
+        self.tx(|t| {
+            t.execute("INSERT INTO account(uid) VALUES(?) ON CONFLICT DO NOTHING", [uid])?;
+            if let Some(phone) = phone {
+                let taken: bool = t.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM account WHERE phone=?1 AND uid<>?2)",
+                    [phone, uid], |r| r.get(0))?;
+                if taken { return Err(Error::PhoneTaken); }
+                t.execute("UPDATE account SET phone=?2 WHERE uid=?1", [uid, phone])?;
+            }
+            Ok(has_phone(t, uid)?)
+        })
+    }
+
     /// เรียกหลังตรวจสลิปผ่านแล้วเท่านั้น
     pub fn topup(&mut self, user: &str, amount: i64) -> Result<()> {
         if amount <= 0 { return Err(Error::NotAllowed); }
@@ -85,6 +106,9 @@ impl Store {
             return Err(Error::NotAllowed);
         }
         self.tx(|t| {
+            if !has_phone(t, customer)? || !has_phone(t, companion)? {
+                return Err(Error::PhoneRequired);
+            }
             t.execute("INSERT INTO job(customer,companion,hours,travel,code) VALUES(?,?,?,?,?)",
                 params![customer, companion, hours, travel, code])?;
             Ok(t.last_insert_rowid())
@@ -172,6 +196,8 @@ mod tests {
 
     fn setup(coins: i64) -> (Store, i64) {
         let mut s = Store::open(":memory:").unwrap();
+        s.sign_in("c", Some("+66800000001")).unwrap();
+        s.sign_in("n", Some("+66800000002")).unwrap();
         s.topup("c", coins).unwrap();
         let id = s.create_job("c", "n", 2, 100_00, "4829").unwrap();
         (s, id)
@@ -221,5 +247,17 @@ mod tests {
         assert_eq!(s.balance("n").unwrap(), 80_00);
         assert_eq!(s.balance("platform").unwrap(), 70_00);
         assert_eq!(total(&mut s), 900_00);
+    }
+
+    #[test]
+    fn job_needs_one_unique_verified_phone_each() {
+        let mut s = Store::open(":memory:").unwrap();
+        assert!(!s.sign_in("c", None).unwrap());
+        s.sign_in("n", Some("+66800000002")).unwrap();
+        assert!(matches!(s.create_job("c", "n", 1, 0, "1"), Err(Error::PhoneRequired)));
+        assert!(matches!(s.sign_in("c", Some("+66800000002")), Err(Error::PhoneTaken)));
+        assert!(s.sign_in("c", Some("+66800000001")).unwrap());
+        assert!(s.sign_in("c", None).unwrap()); // ครั้งต่อไปไม่ต้องยืนยันอีก
+        s.create_job("c", "n", 1, 0, "1").unwrap();
     }
 }

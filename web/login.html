@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>เข้าสู่ระบบ DekN</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<main style="max-width:360px;margin:40px auto;padding:0 16px;display:grid;gap:12px;">
+  <h1>เข้าสู่ระบบ</h1>
+  <p id="status" role="status">กำลังโหลด</p>
+  <button id="google" class="btn btn-primary w-full" hidden>ดำเนินการต่อด้วย Google</button>
+  <form id="phoneForm" hidden>
+    <label for="phone">เบอร์มือถือ (ยืนยันครั้งเดียว ก่อนจ้างหรือรับงานแรก)</label>
+    <input id="phone" type="tel" autocomplete="tel" pattern="0[689][0-9]{8}" placeholder="0812345678" required>
+    <button class="btn btn-outline w-full">ส่งรหัส OTP</button>
+  </form>
+  <form id="codeForm" hidden>
+    <label for="code">รหัส 6 หลัก</label>
+    <input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required>
+    <button class="btn btn-primary w-full">ยืนยัน</button>
+  </form>
+  <button id="logout" class="btn btn-outline w-full" hidden>ออกจากระบบ</button>
+  <div id="captcha"></div>
+</main>
+<script type="module">
+const SDK = "https://www.gstatic.com/firebasejs/10.14.1/";
+const $ = (id) => document.getElementById(id);
+const say = (t) => { $("status").textContent = t; };
+const fail = (e) => say("ไม่สำเร็จ: " + (e.code || e.message));
+
+async function start() {
+  const config = await (await fetch("/api/config")).json();
+  if (!config.apiKey) return say("ยังไม่ได้ตั้งค่า Firebase ที่เซิร์ฟเวอร์");
+  const { initializeApp } = await import(SDK + "firebase-app.js");
+  const fb = await import(SDK + "firebase-auth.js");
+  const auth = fb.getAuth(initializeApp(config));
+  auth.languageCode = "th";
+  let captcha, pending;
+
+  async function show(user) {
+    $("google").hidden = !!user;
+    $("logout").hidden = !user;
+    $("codeForm").hidden = true;
+    $("phoneForm").hidden = !!user?.phoneNumber;
+    if (!user) return say("เข้าด้วย Google หรือเบอร์โทร");
+    const res = await fetch("/api/me", { method: "POST",
+      headers: { Authorization: "Bearer " + await user.getIdToken(true) } });
+    if (res.status === 409) return say("เบอร์นี้ผูกกับบัญชีอื่นแล้ว");
+    if (!res.ok) return say("เซิร์ฟเวอร์ปฏิเสธ (" + res.status + ")");
+    const me = await res.json();
+    say(me.phoneVerified ? "เข้าสู่ระบบแล้ว ยืนยันเบอร์เรียบร้อย" : "เข้าสู่ระบบแล้ว ดูโปรไฟล์ได้เลย ยืนยันเบอร์ก่อนจ้างงานแรก");
+  }
+
+  fb.onAuthStateChanged(auth, (u) => show(u).catch(fail));
+  $("google").onclick = () => fb.signInWithPopup(auth, new fb.GoogleAuthProvider()).catch(fail);
+  $("logout").onclick = () => fb.signOut(auth).catch(fail);
+  $("phoneForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const number = "+66" + $("phone").value.slice(1);
+    try {
+      captcha ??= new fb.RecaptchaVerifier(auth, "captcha", { size: "invisible" });
+      // มีบัญชี Google อยู่แล้วให้ผูกเบอร์เข้าบัญชีเดิม
+      pending = auth.currentUser
+        ? await fb.linkWithPhoneNumber(auth.currentUser, number, captcha)
+        : await fb.signInWithPhoneNumber(auth, number, captcha);
+      $("codeForm").hidden = false;
+      say("ส่งรหัสแล้ว");
+    } catch (err) { captcha?.clear(); captcha = undefined; fail(err); }
+  };
+  $("codeForm").onsubmit = async (e) => {
+    e.preventDefault();
+    try { await show((await pending.confirm($("code").value)).user); } catch (err) { fail(err); }
+  };
+}
+start().catch(fail);
+</script>
+</body>
+</html>
