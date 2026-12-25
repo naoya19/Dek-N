@@ -48,7 +48,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .fallback_service(ServeDir::new("web"))
         .with_state(app);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:8080").await?;
-    println!("http://localhost:8080/login.html");
+    println!("http://127.0.0.1:8080/login.html");
     axum::serve(listener, router).await?;
     Ok(())
 }

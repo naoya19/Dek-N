@@ -5,7 +5,9 @@ cargo test
 FIREBASE_PROJECT_ID=... FIREBASE_API_KEY=... FIREBASE_AUTH_DOMAIN=... FIREBASE_APP_ID=... cargo run
 ```
 
-เปิด http://localhost:8080/login.html (ใช้ `localhost` ไม่ใช่ `127.0.0.1` เพราะ Firebase อนุญาตโดเมนตามชื่อ)
+เพิ่ม `localhost` และ `127.0.0.1` ใน Authentication > Settings > Authorized domains แล้วเปิด http://127.0.0.1:8080/login.html
+
+Firebase ไม่รองรับ OTP บน `localhost` ถ้า `127.0.0.1` ยังส่ง OTP ไม่ได้ ต้องใช้โดเมนจริงแบบ HTTPS
 
 ใน Firebase console เปิด Authentication > Google และ Phone แล้วจำกัด SMS เฉพาะประเทศไทย
 
